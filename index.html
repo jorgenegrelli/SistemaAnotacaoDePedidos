@@ -251,6 +251,41 @@
             }
         }
 
+        /* ===== Botões de rolagem (lado direito) ===== */
+        .rolagem {
+            position: fixed;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 40; /* acima da página, abaixo dos modais (z-50) */
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .rolagem button {
+            width: 3rem;
+            height: 3rem;
+            display: grid;
+            place-items: center;
+            border-radius: 14px;
+            background: rgba(20, 19, 14, 0.78);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s;
+        }
+        .rolagem button:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        .rolagem button:disabled { opacity: 0.35; cursor: default; }
+        /* Celular/tablet já rolam com o dedo */
+        @media (max-width: 760px) {
+            .rolagem { display: none; }
+        }
+
         /* ===== Barra de ações ===== */
         .action-bar {
             position: sticky;
@@ -1008,6 +1043,20 @@
         <div id="status" class="mt-4 p-3 rounded-lg hidden">
             <span id="statusMessage"></span>
         </div>
+    </div>
+
+    <!-- Botões de rolagem (alternativa à rodinha do mouse) -->
+    <div class="rolagem" role="group" aria-label="Rolagem da página">
+        <button type="button" id="rolarCima" aria-label="Rolar para cima" title="Rolar para cima">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/>
+            </svg>
+        </button>
+        <button type="button" id="rolarBaixo" aria-label="Rolar para baixo" title="Rolar para baixo">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+            </svg>
+        </button>
     </div>
 
     <!-- Área de Impressão (Oculta) -->
@@ -3557,8 +3606,37 @@
             return null;
         }
 
+        // Botões de rolagem: cada clique anda ~70% da tela.
+        // Ficam apagados quando já está no topo / no fim da página.
+        function configurarBotoesRolagem() {
+            const subir = document.getElementById('rolarCima');
+            const descer = document.getElementById('rolarBaixo');
+            if (!subir || !descer) return;
+
+            const reduzirMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const rolar = direcao => window.scrollBy({
+                top: direcao * Math.round(window.innerHeight * 0.7),
+                behavior: reduzirMovimento ? 'auto' : 'smooth'
+            });
+
+            const atualizar = () => {
+                const alturaTotal = document.documentElement.scrollHeight;
+                subir.disabled = window.scrollY <= 2;
+                descer.disabled = window.innerHeight + window.scrollY >= alturaTotal - 2;
+            };
+
+            subir.addEventListener('click', () => rolar(-1));
+            descer.addEventListener('click', () => rolar(1));
+            window.addEventListener('scroll', atualizar, { passive: true });
+            window.addEventListener('resize', atualizar);
+            // A página cresce quando entram itens; reavalia o "fim da página"
+            new ResizeObserver(atualizar).observe(document.body);
+            atualizar();
+        }
+
         // Inicializar quando a página carregar
         document.addEventListener('DOMContentLoaded', iniciarApp);
+        document.addEventListener('DOMContentLoaded', configurarBotoesRolagem);
     </script>
 </body>
 </html>
