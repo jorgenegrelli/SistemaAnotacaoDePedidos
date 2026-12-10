@@ -211,6 +211,46 @@
         /* "Remover/excluir" legado (vermelho) -> tom danger do tema */
         .text-red-400, .text-red-500 { color: var(--danger) !important; }
 
+        /* ===== Cabeçalho ===== */
+        .app-header {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 1.25rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .app-logo { height: 2.75rem; width: auto; }
+        .app-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--text-primary);
+        }
+
+        /* ===== Foco visível para quem usa teclado ===== */
+        button:focus-visible,
+        a:focus-visible,
+        [tabindex]:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        /* Interruptores (Entrega/Retirada, Encomenda): o checkbox é invisível, marca o trilho */
+        input.peer:focus-visible + div {
+            /* !important: vence o "peer-focus:outline-none" do Tailwind */
+            outline: 2px solid var(--accent) !important;
+            outline-offset: 2px !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
         /* ===== Barra de ações ===== */
         .action-bar {
             position: sticky;
@@ -227,6 +267,17 @@
             align-items: center;
             gap: 0.75rem;
         }
+        /* O que falta para liberar Imprimir/WhatsApp */
+        .pedido-status {
+            flex: 1;
+            min-width: 0;
+            text-align: right;
+            font-size: 0.875rem;
+            line-height: 1.35;
+            color: var(--text-muted);
+        }
+        .pedido-status strong { color: var(--warm); font-weight: 600; }
+        .pedido-status.pronto { color: var(--accent); font-weight: 600; }
         .action-bar .nav-group { display: flex; gap: 0.5rem; }
         .action-bar .main-group { display: flex; gap: 0.6rem; margin-left: auto; }
         .action-bar button { padding: 0.7rem 1.1rem; white-space: nowrap; }
@@ -250,6 +301,7 @@
                 margin-left: 0;
             }
             .action-bar .main-group { grid-template-columns: 1fr 1fr 1fr; }
+            .pedido-status { text-align: center; order: -1; width: 100%; }
             .action-bar button { padding: 0.8rem 0.6rem; justify-content: center; }
             .action-bar .btn-label-full { display: none; }
         }
@@ -414,15 +466,6 @@
                 border-radius: 0.75rem !important;
             }
 
-            /* Header ainda menor */
-            .text-center h1 {
-                font-size: 1.25rem !important;
-            }
-
-            .text-center img {
-                height: 3rem !important;
-            }
-
             /* Botões menores */
             button {
                 padding: 0.625rem 1rem !important;
@@ -453,6 +496,14 @@
                 -moz-osx-font-smoothing: unset !important;
                 text-rendering: optimizeLegibility !important;
             }
+            /* Tira o resto da página do fluxo: o cupom fica no fluxo normal,
+               o que permite quebra de página entre as vias de encomenda */
+            body > *:not(#printArea) { display: none !important; }
+            #printArea { position: static !important; }
+            #printArea .via-extra {
+                break-before: page;
+                page-break-before: always;
+            }
             #printArea strong {
                 font-weight: 700 !important;
             }
@@ -471,21 +522,11 @@
 </head>
 <body class="min-h-screen" style="color: var(--text-primary);">
     <div class="container mx-auto p-4 sm:p-6 max-w-6xl">
-        <!-- Header -->
-        <div class="text-center mb-8 fade-in">
-            <div class="flex items-center justify-center mb-5">
-                <img src="SuperNegrelli.png" alt="Super Negrelli" class="h-12 sm:h-14 w-auto">
-            </div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3"
-                 style="background: var(--accent-soft); border: 1px solid var(--border);">
-                <span style="width:7px;height:7px;border-radius:99px;background:var(--accent);box-shadow:0 0 10px var(--accent);"></span>
-                <span class="text-xs font-semibold tracking-wide" style="color: var(--accent);">SUPER NEGRELLI</span>
-            </div>
-            <h1 class="text-3xl sm:text-4xl font-bold mb-2" style="color: var(--text-primary);">
-                Sistema de <span class="text-warm">Pedidos</span>
-            </h1>
-            <p class="text-sm" style="color: var(--text-muted);">Anotação rápida, entrega por km e cadastro de clientes</p>
-        </div>
+        <!-- Header: barra fina, deixa o espaço da tela para o formulário -->
+        <header class="app-header">
+            <img src="SuperNegrelli.png" alt="Super Negrelli" class="app-logo">
+            <h1 class="app-title">Pedidos</h1>
+        </header>
 
         <!-- Main Form -->
         <div class="grid lg:grid-cols-2 gap-4 lg:gap-6">
@@ -621,7 +662,7 @@
                     </div>
                     
                     <div class="relative">
-                        <label class="block text-sm font-medium mb-2">CEP <span class="text-xs text-gray-400">(autocomplete disponível)</span></label>
+                        <label class="block text-sm font-medium mb-2">CEP</label>
                         <input type="text" id="cep" placeholder="Digite CEP ou rua para buscar..."
                                class="w-full p-3 bg-gray-900 border border-gray-700 rounded-lg focus:ring-2 focus:ring-green-500 input-glow"
                                autocomplete="off">
@@ -635,7 +676,7 @@
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="sm:col-span-1 relative">
-                            <label class="block text-sm font-medium mb-2">Rua <span class="text-xs text-gray-400">(autocomplete disponível)</span></label>
+                            <label class="block text-sm font-medium mb-2">Rua</label>
                             <div class="relative">
                                 <input type="text" id="rua" placeholder="Digite rua, CEP ou bairro para buscar..."
                                        class="w-full p-3 bg-gray-900 border border-gray-700 rounded-lg focus:ring-2 focus:ring-green-500 input-glow"
@@ -837,7 +878,7 @@
                 </div>
 
                 <div class="mt-6">
-                    <h3 class="font-medium mb-3">Lista de Compras:</h3>
+                    <h3 class="font-medium mb-3">Lista de compras</h3>
                     <div id="listaItens" class="space-y-2 max-h-60 overflow-y-auto">
                         <!-- Itens serão adicionados aqui -->
                     </div>
@@ -903,6 +944,7 @@
                     <option value="Edurvirgem">Edurvirgem</option>
                     <option value="Milena">Milena</option>
                     <option value="Petter">Petter</option>
+                    <option value="Jhonatan Braian">Jhonatan Braian</option>
                 </select>
             </div>
 
@@ -937,6 +979,8 @@
                 </button>
             </div>
 
+            <p id="statusPedido" class="pedido-status" aria-live="polite"></p>
+
             <!-- Ações do pedido -->
             <div class="main-group">
                 <button id="novoPedido" class="btn-ghost flex items-center justify-center gap-2" title="Limpar e iniciar novo pedido">
@@ -968,9 +1012,10 @@
 
     <!-- Área de Impressão (Oculta) -->
     <div id="printArea" class="hidden">
-        <div style="font-family: 'Consolas', 'Monaco', 'Lucida Console', 'Courier New', monospace; width: 80mm; font-size: 18px; line-height: 1.3; color: black; font-weight: 600; letter-spacing: 0.02em;">
+        <div id="printCupom" style="font-family: 'Consolas', 'Monaco', 'Lucida Console', 'Courier New', monospace; width: 80mm; font-size: 18px; line-height: 1.3; color: black; font-weight: 600; letter-spacing: 0.02em;">
             <div style="text-align: center; margin-bottom: 10px;">
                 <strong style="font-size: 22px; font-weight: 700;">SUPER NEGRELLI</strong><br>
+                <span id="printVia" data-via style="font-weight: 700; font-size: 17px;"></span>
                 <span id="printPedidoCodigo" style="font-weight: 700; font-size: 19px;"></span><br>
                 <span id="printData" style="font-size: 16px; font-weight: 600;"></span>
             </div>
@@ -1086,7 +1131,7 @@
         let formaPagamentoSelecionada = '';
         let modoRetirada = false;
         let modoEncomenda = false;
-        
+
         // Estado do autocomplete
         let autocompleteAtivo = false;
         let selectedIndex = -1;
@@ -1240,11 +1285,30 @@
         }
 
         // Gerar código único do pedido
+        // Usa data/hora LOCAL (toISOString é UTC e virava o dia após 21h) e
+        // hora:min:seg, evitando códigos repetidos que sobrescreviam pedidos antigos.
         function gerarCodigoPedido() {
-            const hoje = new Date();
-            const data = hoje.toISOString().split('T')[0].replace(/-/g, '');
-            const numero = String(Date.now()).slice(-4);
-            return `PED${data}${numero}`;
+            const d = new Date();
+            const p = n => String(n).padStart(2, '0');
+            return `PED${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+        }
+
+        function buscarPedido(codigo) {
+            return new Promise((resolve, reject) => {
+                const request = db.transaction(['pedidos'], 'readonly').objectStore('pedidos').get(codigo);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // Garante que o código não pertence a um pedido já salvo
+        async function garantirCodigoUnico(codigo) {
+            let tentativa = codigo;
+            let n = 1;
+            while (await buscarPedido(tentativa)) {
+                tentativa = `${codigo}-${n++}`;
+            }
+            return tentativa;
         }
 
         // Salvar cliente no banco
@@ -2512,6 +2576,30 @@
 
             document.getElementById('copiarWhatsApp').disabled = !pedidoValido;
             document.getElementById('imprimirPedido').disabled = !pedidoValido;
+
+            // Mostra na barra de ações o que ainda falta preencher
+            const faltando = [];
+            if (!telefoneValido) faltando.push('telefone');
+            if (!nomeValido) faltando.push('nome');
+            if (!enderecoValido) faltando.push('endereço');
+            if (!encomendaValida) faltando.push('data e horário da encomenda');
+            if (!temItens) faltando.push('itens');
+            if (!temPagamento) faltando.push('pagamento');
+            if (!funcionarioValido) faltando.push('atendente');
+
+            const status = document.getElementById('statusPedido');
+            if (status) {
+                status.classList.toggle('pronto', pedidoValido);
+                status.innerHTML = pedidoValido
+                    ? 'Pedido pronto para imprimir ou enviar'
+                    : `Falta: <strong>${juntarComE(faltando)}</strong>`;
+            }
+        }
+
+        // ['a', 'b', 'c'] -> "a, b e c"
+        function juntarComE(lista) {
+            if (lista.length <= 1) return lista.join('');
+            return `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`;
         }
 
         // Event Listeners
@@ -2895,40 +2983,26 @@
         });
 
         // Copiar para WhatsApp
-        document.getElementById('copiarWhatsApp').addEventListener('click', () => {
-            const cliente = {
-                telefone: elements.telefone.value,
-                nome: elements.nome.value,
-                endereco: `${elements.rua.value}, ${elements.numero.value}${elements.complemento.value ? ', ' + elements.complemento.value : ''}, ${elements.bairro.value}, ${elements.cidade.value}`
-            };
+        // "Bom dia" / "Boa tarde" / "Boa noite" conforme o horário atual
+        function saudacaoPorHorario(data = new Date()) {
+            const h = data.getHours();
+            if (h >= 5 && h < 12) return 'um bom dia';
+            if (h >= 12 && h < 18) return 'uma boa tarde';
+            return 'uma boa noite';
+        }
 
-            const funcionario = document.getElementById('funcionario').value;
+        // Primeiro nome com inicial maiúscula ("MARIA SILVA" -> "Maria")
+        function primeiroNome(nomeCompleto) {
+            const primeiro = (nomeCompleto || '').trim().split(/\s+/)[0] || '';
+            return primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
+        }
 
-            let texto = `🛒 *PEDIDO - ${gerarCodigoPedido()}*\n\n`;
-            texto += `👤 *Cliente:* ${cliente.nome}\n`;
-            texto += `📞 *Telefone:* ${cliente.telefone}\n`;
-            texto += `🧑‍💼 *Atendente:* ${funcionario}\n`;
-
-            if (modoEncomenda) {
-                const dataEncomenda = document.getElementById('dataEncomenda').value;
-                const horarioEncomenda = document.getElementById('horarioEncomenda').value;
-                const valorSinal = document.getElementById('valorSinal').value;
-                const dataFormatada = dataEncomenda ? new Date(dataEncomenda + 'T00:00:00').toLocaleDateString('pt-BR') : '';
-
-                texto += `\n📋 *ENCOMENDA*\n`;
-                if (dataFormatada) texto += `📅 *Data:* ${dataFormatada}\n`;
-                if (horarioEncomenda) texto += `⏰ *Horário:* ${horarioEncomenda}\n`;
-                if (valorSinal) texto += `💰 *Sinal:* ${formatarMoeda(valorSinal)}\n`;
-            }
-
-            if (!modoRetirada) {
-                texto += `📍 *Endereço:* ${cliente.endereco}\n`;
-            } else {
-                texto += `🏪 *Retirada na loja*\n`;
-            }
+        // Mensagem de confirmação enviada ao cliente (sem código do pedido e sem link de rota)
+        function montarMensagemWhatsApp() {
+            const nome = primeiroNome(elements.nome.value);
+            let texto = `Olá${nome ? ' ' + nome : ''}, podemos confirmar o seu pedido? 😊\n`;
 
             texto += `\n🛍️ *Itens:*\n`;
-
             itensCompra.forEach(item => {
                 if (item.bolo) {
                     const b = item.bolo;
@@ -2942,34 +3016,92 @@
                 }
             });
 
-            // Adicionar taxa de entrega se não for retirada
-            if (!modoRetirada && distanciaAtual > 0) {
-                const valorTaxa = taxaEntregaAtual > 0 ? `R$ ${taxaEntregaAtual.toFixed(2)}` : 'GRÁTIS';
-                texto += `🚚 *Taxa de Entrega:* ${valorTaxa} (${distanciaAtual} km - ${descricaoTaxaAtual})\n`;
-                if (rotaMapsUrl) texto += `🗺️ *Rota:* ${rotaMapsUrl}\n`;
+            if (modoEncomenda) {
+                const dataEncomenda = document.getElementById('dataEncomenda').value;
+                const horarioEncomenda = document.getElementById('horarioEncomenda').value;
+                const valorSinal = document.getElementById('valorSinal').value;
+                const dataFormatada = dataEncomenda ? new Date(dataEncomenda + 'T00:00:00').toLocaleDateString('pt-BR') : '';
+
+                texto += `\n📋 *Encomenda*\n`;
+                if (dataFormatada) texto += `📅 *Data:* ${dataFormatada}\n`;
+                if (horarioEncomenda) texto += `⏰ *Horário:* ${horarioEncomenda}\n`;
+                if (valorSinal) texto += `💰 *Sinal:* ${formatarMoeda(valorSinal)}\n`;
+            }
+
+            texto += `\n`;
+            if (!modoRetirada) {
+                const complemento = elements.complemento.value ? ', ' + elements.complemento.value : '';
+                const endereco = [
+                    `${elements.rua.value}, ${elements.numero.value}${complemento}`,
+                    elements.bairro.value,
+                    elements.cidade.value
+                ].filter(parte => parte && parte.trim()).join(' - ');
+                texto += `📍 *Endereço de entrega:* ${endereco}\n`;
+                if (distanciaAtual > 0) {
+                    const valorTaxa = taxaEntregaAtual > 0 ? formatarMoeda(taxaEntregaAtual) : 'Grátis';
+                    texto += `🚚 *Taxa de entrega:* ${valorTaxa}\n`;
+                }
+            } else {
+                texto += `🏪 *Retirada na loja*\n`;
             }
 
             const pagamentoBtn = document.querySelector('.pagamento-btn.bg-teal-600');
-            texto += `💳 *Pagamento:* ${pagamentoBtn ? pagamentoBtn.textContent.trim() : formaPagamentoSelecionada}`;
-
+            texto += `💳 *Forma de pagamento:* ${pagamentoBtn ? pagamentoBtn.textContent.trim() : formaPagamentoSelecionada}`;
             if (formaPagamentoSelecionada === 'dinheiro' && elements.valorTroco.value) {
-                texto += ` - Troco para ${formatarMoeda(elements.valorTroco.value)}`;
+                texto += ` (troco para ${formatarMoeda(elements.valorTroco.value)})`;
             }
+            texto += `\n`;
 
-            // Adicionar observações se houver
             const observacoes = document.getElementById('observacoesPedido').value.trim();
             if (observacoes) {
-                texto += `\n\n📝 *Observações:*\n${observacoes}`;
+                texto += `\n📝 *Observações:* ${observacoes}\n`;
             }
+
+            texto += `\nAgradecemos a preferência e desejamos ${saudacaoPorHorario()}! 💚`;
+            return texto;
+        }
+
+        document.getElementById('copiarWhatsApp').addEventListener('click', () => {
+            const texto = montarMensagemWhatsApp();
 
             navigator.clipboard.writeText(texto).then(() => {
                 mostrarStatus('Pedido copiado para área de transferência!', 'success');
+            }).catch(error => {
+                console.error('Erro ao copiar:', error);
+                mostrarStatus('Não foi possível copiar. Tente clicar novamente.', 'error');
             });
         });
 
+        // Monta 1 ou 2 vias do cupom. A 2ª via é uma cópia da 1ª, em página separada.
+        function prepararViasImpressao(duasVias) {
+            const printArea = document.getElementById('printArea');
+            printArea.querySelectorAll('.via-extra').forEach(el => el.remove());
+
+            const via1 = document.getElementById('printCupom');
+            const rotulo = via1.querySelector('[data-via]');
+            if (!duasVias) {
+                rotulo.innerHTML = '';
+                return;
+            }
+
+            rotulo.innerHTML = '1ª VIA - LOJA<br>';
+            const via2 = via1.cloneNode(true);
+            via2.removeAttribute('id');
+            via2.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+            via2.classList.add('via-extra');
+            via2.querySelector('[data-via]').innerHTML = '2ª VIA - CLIENTE<br>';
+            printArea.appendChild(via2);
+        }
+
         // Imprimir pedido
         document.getElementById('imprimirPedido').addEventListener('click', async () => {
-            const codigo = gerarCodigoPedido();
+            const codigoBase = gerarCodigoPedido();
+            let codigo = codigoBase;
+            try {
+                codigo = await garantirCodigoUnico(codigoBase);
+            } catch (error) {
+                console.error('Erro ao verificar código do pedido:', error);
+            }
             const agora = new Date();
             const funcionario = document.getElementById('funcionario').value;
 
@@ -3098,7 +3230,11 @@
                 mostrarStatus('Pedido salvo com sucesso!', 'success');
             } catch (error) {
                 console.error('Erro ao salvar pedido:', error);
+                mostrarStatus('ERRO: pedido NÃO foi salvo no histórico!', 'error');
             }
+
+            // Encomendas/reservas saem em duas vias (loja + cliente) numa só impressão
+            prepararViasImpressao(modoEncomenda);
 
             // Imprimir
             window.print();
@@ -3265,7 +3401,7 @@
                 await initDB();
                 elements.telefone.focus();
                 calibrarCoordenadasEmpresa(); // assíncrono, não bloqueia a UI
-                mostrarStatus('Sistema iniciado com sucesso!', 'success');
+                verificarValidadePedido();
             } catch (error) {
                 mostrarStatus('Erro ao inicializar sistema', 'error');
                 console.error('Erro:', error);
